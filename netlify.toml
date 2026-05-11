@@ -1,0 +1,17 @@
+[build]
+  publish = "."          # fichiers statiques à la racine
+
+[functions]
+  node_bundler = "esbuild"   # nécessaire pour les imports ES modules (.mjs)
+
+# Redirige /api/registre/* vers la fonction serverless
+[[redirects]]
+  from   = "/api/registre/*"
+  to     = "/.netlify/functions/registre/:splat"
+  status = 200
+
+# Tout le reste → appel-rural.html (SPA fallback)
+[[redirects]]
+  from   = "/*"
+  to     = "/appel-rural.html"
+  status = 200

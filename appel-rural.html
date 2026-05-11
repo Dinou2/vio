@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>AppelDirect</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#00C48C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AppelDirect">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.2/peerjs.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+:root {
+  --vert:#00C48C; --vert2:#00A676; --rouge:#FF4545;
+  --bleu:#1A73E8; --fond:#0D1117; --surface:#161B22;
+  --bord:#30363D; --texte:#E6EDF3; --gris:#8B949E; --jaune:#F0B429;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{font-family:'Lexend',sans-serif;background:var(--fond);color:var(--texte);
+  min-height:100dvh;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse 60% 40% at 20% 20%,rgba(0,196,140,.08) 0%,transparent 60%),
+             radial-gradient(ellipse 50% 50% at 80% 80%,rgba(26,115,232,.07) 0%,transparent 60%);
+  pointer-events:none;z-index:0}
+.app{position:relative;z-index:1;width:100%;max-width:420px;padding:16px 16px 32px}
+.header{text-align:center;margin-bottom:24px}
+.logo{display:inline-flex;align-items:center;gap:10px;margin-bottom:6px}
+.logo-icone{width:44px;height:44px;background:linear-gradient(135deg,var(--vert),var(--bleu));
+  border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.logo-nom{font-size:24px;font-weight:700;letter-spacing:-.5px}
+.logo-nom span{color:var(--vert)}
+.header p{color:var(--gris);font-size:12px;font-weight:300}
+.statut-connexion{display:inline-flex;align-items:center;gap:6px;
+  background:rgba(255,255,255,.04);border:1px solid var(--bord);
+  border-radius:20px;padding:5px 12px;font-size:11px;color:var(--gris);margin-top:8px}
+.point-statut{width:7px;height:7px;border-radius:50%;background:var(--gris);transition:background .3s}
+.point-statut.connecte{background:var(--vert);box-shadow:0 0 6px var(--vert)}
+.point-statut.erreur{background:var(--rouge)}
+.carte{background:var(--surface);border:1px solid var(--bord);border-radius:20px;
+  padding:24px 20px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#ecran-appel{display:flex;flex-direction:column;gap:18px}
+.label-champ{font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--gris);margin-bottom:7px}
+.mon-id{text-align:center;padding:14px;background:rgba(26,115,232,.08);
+  border:1px dashed rgba(26,115,232,.3);border-radius:12px;cursor:pointer;transition:background .2s}
+.mon-id:hover{background:rgba(26,115,232,.14)}
+.mon-id .titre{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gris);margin-bottom:4px}
+.mon-id .valeur{font-family:'Space Mono',monospace;font-size:26px;font-weight:700;
+  color:var(--bleu);letter-spacing:6px}
+.mon-id .aide{font-size:11px;color:var(--gris);margin-top:4px}
+.zone-numero{display:flex;align-items:center;background:rgba(255,255,255,.04);
+  border:2px solid var(--bord);border-radius:14px;padding:0 16px;
+  transition:border-color .2s;gap:10px}
+.zone-numero:focus-within{border-color:var(--vert);background:rgba(0,196,140,.05)}
+.zone-numero span{font-size:20px}
+#numero-input{flex:1;background:none;border:none;outline:none;color:var(--texte);
+  font-family:'Space Mono',monospace;font-size:26px;font-weight:700;
+  letter-spacing:6px;padding:16px 0}
+#numero-input::placeholder{color:rgba(255,255,255,.15);letter-spacing:3px}
+.clavier{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.touche{background:rgba(255,255,255,.05);border:1px solid var(--bord);border-radius:12px;
+  color:var(--texte);font-family:'Lexend',sans-serif;font-size:22px;font-weight:600;
+  padding:15px 0;cursor:pointer;transition:all .12s;user-select:none;text-align:center}
+.touche:hover{background:rgba(255,255,255,.1);border-color:var(--vert)}
+.touche:active{background:rgba(0,196,140,.25);transform:scale(.94)}
+.touche.effacer{color:var(--jaune);font-size:18px}
+.touche.vide{visibility:hidden}
+.btn-appeler{background:linear-gradient(135deg,var(--vert),var(--vert2));border:none;
+  border-radius:14px;color:#fff;font-family:'Lexend',sans-serif;font-size:18px;
+  font-weight:700;letter-spacing:.5px;padding:20px;cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;justify-content:center;gap:10px}
+.btn-appeler:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,196,140,.35)}
+.btn-appeler:active{transform:translateY(0)}
+.btn-appeler:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+#ecran-entrant{display:none;flex-direction:column;align-items:center;gap:24px;text-align:center}
+.sonnerie-icone{width:80px;height:80px;background:linear-gradient(135deg,var(--bleu),#5B8FF9);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;
+  animation:sonner 1s ease-in-out infinite}
+@keyframes sonner{0%{box-shadow:0 0 0 0 rgba(26,115,232,.6)}70%{box-shadow:0 0 0 20px rgba(26,115,232,0)}100%{box-shadow:0 0 0 0 rgba(26,115,232,0)}}
+.entrant-titre{font-size:13px;color:var(--gris);letter-spacing:1px;text-transform:uppercase}
+.entrant-numero{font-family:'Space Mono',monospace;font-size:30px;font-weight:700;letter-spacing:4px}
+.btns-entrant{display:flex;gap:14px;width:100%}
+.btn-refuser,.btn-accepter{flex:1;border:none;border-radius:14px;padding:18px;
+  font-family:'Lexend',sans-serif;font-size:16px;font-weight:700;cursor:pointer;
+  transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-refuser{background:rgba(255,69,69,.15);color:var(--rouge);border:1px solid rgba(255,69,69,.3)}
+.btn-accepter{background:linear-gradient(135deg,var(--vert),var(--vert2));color:#fff}
+.btn-refuser:hover{background:rgba(255,69,69,.25);transform:translateY(-2px)}
+.btn-accepter:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,196,140,.3)}
+#ecran-communication{display:none;flex-direction:column;gap:14px}
+.zone-video{position:relative;background:#000;border-radius:16px;overflow:hidden;
+  aspect-ratio:16/9;border:1px solid var(--bord)}
+#video-distant{width:100%;height:100%;object-fit:cover;display:block}
+.video-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:10px;
+  background:linear-gradient(135deg,#0D1117,#161B22)}
+.video-placeholder .icone{font-size:48px}
+.video-placeholder p{color:var(--gris);font-size:13px}
+#video-local{position:absolute;bottom:10px;right:10px;width:28%;max-width:110px;
+  aspect-ratio:4/3;object-fit:cover;border-radius:10px;
+  border:2px solid rgba(255,255,255,.2);background:#111;z-index:2}
+.indicateurs{display:flex;justify-content:space-between;align-items:center;
+  padding:8px 12px;background:rgba(255,255,255,.03);
+  border:1px solid var(--bord);border-radius:10px;font-size:12px}
+.qualite{display:flex;align-items:center;gap:6px}
+.barre-signal{display:flex;align-items:flex-end;gap:2px;height:14px}
+.barre-signal div{width:4px;border-radius:2px;background:var(--vert)}
+.barre-signal div:nth-child(1){height:4px}
+.barre-signal div:nth-child(2){height:8px}
+.barre-signal div:nth-child(3){height:12px}
+.barre-signal div:nth-child(4){height:14px;opacity:.3}
+.timer-appel{font-family:'Space Mono',monospace;color:var(--vert);font-size:13px}
+.controles{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.btn-ctrl{display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:15px 10px;border-radius:13px;border:1px solid var(--bord);
+  background:rgba(255,255,255,.04);color:var(--texte);
+  font-family:'Lexend',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all .2s}
+.btn-ctrl:hover{background:rgba(255,255,255,.09);border-color:var(--gris)}
+.btn-ctrl.actif{background:rgba(255,69,69,.1);border-color:rgba(255,69,69,.4);color:var(--rouge)}
+.btn-ctrl .icone-ctrl{font-size:18px}
+.btn-quitter{background:linear-gradient(135deg,var(--rouge),#cc2929);border:none;
+  border-radius:14px;color:#fff;font-family:'Lexend',sans-serif;font-size:17px;
+  font-weight:700;padding:18px;cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;justify-content:center;gap:10px}
+.btn-quitter:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(255,69,69,.35)}
+#btn-installer{display:none;margin-top:14px;width:100%;
+  background:rgba(0,196,140,.1);border:1px solid rgba(0,196,140,.3);
+  border-radius:12px;color:var(--vert);font-family:'Lexend',sans-serif;
+  font-size:13px;font-weight:600;padding:12px;cursor:pointer;transition:all .2s}
+#btn-installer:hover{background:rgba(0,196,140,.2)}
+#notif{position:fixed;top:16px;left:50%;
+  transform:translateX(-50%) translateY(-90px);
+  background:#1f2937;border:1px solid var(--bord);border-radius:12px;
+  padding:11px 18px;font-size:13px;color:var(--texte);
+  box-shadow:0 8px 30px rgba(0,0,0,.5);transition:transform .3s ease;
+  z-index:100;white-space:nowrap;max-width:90vw}
+#notif.visible{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icone">📡</div>
+      <div class="logo-nom">Appel<span>Direct</span></div>
+    </div>
+    <p>Communication simple — Zones rurales</p>
+    <div class="statut-connexion">
+      <div class="point-statut" id="point-statut"></div>
+      <span id="texte-statut">Connexion au serveur…</span>
+    </div>
+  </div>
+
+  <div class="carte">
+
+    <!-- ÉCRAN 1 : Numérotation -->
+    <div id="ecran-appel">
+      <div>
+        <div class="label-champ">Votre code — donnez-le à vos contacts</div>
+        <div class="mon-id" onclick="copierMonCode()">
+          <div class="titre">Mon code</div>
+          <div class="valeur" id="mon-id-affiche">· · · ·</div>
+          <div class="aide">📋 Appuyer pour copier</div>
+        </div>
+      </div>
+      <div>
+        <div class="label-champ">Code de la personne à appeler</div>
+        <div class="zone-numero">
+          <span>🔢</span>
+          <input id="numero-input" type="tel" inputmode="numeric"
+                 placeholder="0 0 0 0" maxlength="4" autocomplete="off">
+        </div>
+      </div>
+      <div class="clavier">
+        <button class="touche" onclick="ajouterChiffre('1')">1</button>
+        <button class="touche" onclick="ajouterChiffre('2')">2</button>
+        <button class="touche" onclick="ajouterChiffre('3')">3</button>
+        <button class="touche" onclick="ajouterChiffre('4')">4</button>
+        <button class="touche" onclick="ajouterChiffre('5')">5</button>
+        <button class="touche" onclick="ajouterChiffre('6')">6</button>
+        <button class="touche" onclick="ajouterChiffre('7')">7</button>
+        <button class="touche" onclick="ajouterChiffre('8')">8</button>
+        <button class="touche" onclick="ajouterChiffre('9')">9</button>
+        <button class="touche vide"></button>
+        <button class="touche" onclick="ajouterChiffre('0')">0</button>
+        <button class="touche effacer" onclick="effacer()">⌫</button>
+      </div>
+      <button class="btn-appeler" id="btn-appeler" onclick="demarrerAppel()" disabled>
+        📞 Appeler
+      </button>
+      <button id="btn-installer" onclick="installerPWA()">
+        📲 Installer l'application sur ce téléphone
+      </button>
+    </div>
+
+    <!-- ÉCRAN : Appel entrant -->
+    <div id="ecran-entrant">
+      <div class="sonnerie-icone">📲</div>
+      <div>
+        <div class="entrant-titre">Appel entrant de</div>
+        <div class="entrant-numero" id="numero-appelant">· · · ·</div>
+      </div>
+      <div class="btns-entrant">
+        <button class="btn-refuser" onclick="refuserAppel()">📵 Refuser</button>
+        <button class="btn-accepter" onclick="accepterAppel()">📞 Répondre</button>
+      </div>
+    </div>
+
+    <!-- ÉCRAN 2 : Communication -->
+    <div id="ecran-communication">
+      <div class="zone-video">
+        <video id="video-distant" autoplay playsinline></video>
+        <div class="video-placeholder" id="placeholder-video">
+          <div class="icone">👤</div>
+          <p id="placeholder-texte">Connexion vidéo…</p>
+        </div>
+        <video id="video-local" autoplay playsinline muted></video>
+      </div>
+      <div class="indicateurs">
+        <div class="qualite">
+          <div class="barre-signal"><div></div><div></div><div></div><div></div></div>
+          <span style="color:var(--vert);font-size:12px;">Connecté</span>
+        </div>
+        <div class="timer-appel" id="timer-appel">00:00</div>
+        <div style="color:var(--gris);font-size:11px;" id="numero-distant-affiche"></div>
+      </div>
+      <div class="controles">
+        <button class="btn-ctrl" id="btn-micro" onclick="basculerMicro()">
+          <span class="icone-ctrl">🎤</span><span id="label-micro">Micro</span>
+        </button>
+        <button class="btn-ctrl" id="btn-camera" onclick="basculerCamera()">
+          <span class="icone-ctrl">📷</span><span id="label-camera">Caméra</span>
+        </button>
+        <button class="btn-ctrl" onclick="partagerEcran()">
+          <span class="icone-ctrl">🖥️</span><span>Montrer écran</span>
+        </button>
+        <button class="btn-ctrl" onclick="afficherMonCode()">
+          <span class="icone-ctrl">🔢</span><span>Mon code</span>
+        </button>
+      </div>
+      <button class="btn-quitter" onclick="quitterAppel()">📵 Quitter l'appel</button>
+    </div>
+
+  </div>
+</div>
+<div id="notif"></div>
+
+<script>
+/* ═══════════════════════════════════════
+   AppelDirect — WebRTC via PeerJS
+   Registre code→peerId activé.
+═══════════════════════════════════════ */
+
+// ← Coller ici l'URL de votre serveur Railway/Render (sans slash final)
+const REGISTRE_URL = '/api/registre';  // Netlify Function — même domaine, pas de CORS
+
+const S = {
+  monId:null, peerId:null, peer:null,
+  appel:null, streamLocal:null,
+  microActif:true, cameraActive:true,
+  timerInterval:null, secondes:0,
+  numeroDistant:'', deferredInstall:null
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); S.deferredInstall = e;
+    document.getElementById('btn-installer').style.display = 'block';
+  });
+  initPeer();
+  document.getElementById('numero-input').addEventListener('input', validerBouton);
+});
+
+function initPeer() {
+  S.peer = new Peer(undefined, {
+    config:{ iceServers:[
+      {urls:'stun:stun.l.google.com:19302'},
+      {urls:'stun:stun1.l.google.com:19302'}
+    ]}
+  });
+
+  S.peer.on('open', async id => {
+    S.peerId = id;
+    // Code court aléatoire 4 chiffres, enregistré dans le registre
+    S.monId = String(Math.floor(1000 + Math.random() * 9000));
+    document.getElementById('mon-id-affiche').textContent = fmt(S.monId);
+    setStatut('','⏳ Enregistrement…');
+    try {
+      const r = await fetch(REGISTRE_URL + '/register', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ code: S.monId, peerId: id })
+      });
+      if (!r.ok) throw new Error();
+      setStatut('connecte','✅ Prêt à appeler');
+    } catch {
+      setStatut('erreur','⚠️ Registre inaccessible');
+      afficherNotif('⚠️ Impossible de joindre le serveur — vérifiez REGISTRE_URL');
+    }
+    validerBouton();
+  });
+
+  S.peer.on('call', appel => {
+    S.appel = appel;
+    const code = appel.peer.replace(/\D/g,'').slice(-4).padStart(4,'0');
+    S.numeroDistant = code;
+    document.getElementById('numero-appelant').textContent = fmt(code);
+    afficherEcran('entrant');
+    afficherNotif('📲 Appel entrant !');
+  });
+
+  S.peer.on('error', () => {
+    setStatut('erreur','❌ Erreur réseau');
+    afficherNotif('❌ Vérifiez votre connexion internet');
+  });
+
+  S.peer.on('disconnected', () => {
+    setStatut('','Reconnexion…');
+    setTimeout(()=> S.peer.reconnect(), 2000);
+  });
+}
+
+function setStatut(cls, txt) {
+  document.getElementById('point-statut').className = 'point-statut ' + cls;
+  document.getElementById('texte-statut').textContent = txt;
+}
+
+function ajouterChiffre(c) {
+  const inp = document.getElementById('numero-input');
+  if(inp.value.length < 4){ inp.value += c; validerBouton(); }
+}
+function effacer() {
+  const inp = document.getElementById('numero-input');
+  inp.value = inp.value.slice(0,-1); validerBouton();
+}
+function validerBouton() {
+  const ok = document.getElementById('numero-input').value.length === 4 && S.peerId;
+  document.getElementById('btn-appeler').disabled = !ok;
+}
+
+async function copierMonCode() {
+  try { await navigator.clipboard.writeText(S.monId); afficherNotif('📋 Code copié : '+fmt(S.monId)); }
+  catch { afficherNotif('🔢 Votre code : '+fmt(S.monId)); }
+}
+
+async function demarrerAppel() {
+  const cible = document.getElementById('numero-input').value;
+  if(cible === S.monId){ afficherNotif('❌ Vous ne pouvez pas vous appeler vous-même'); return; }
+
+  afficherNotif('📡 Connexion en cours…');
+  const stream = await obtenirStream();
+  if(!stream) return;
+
+  S.streamLocal = stream;
+  document.getElementById('video-local').srcObject = stream;
+
+  // Résolution code → peerId via le registre
+  let vraiPeerId;
+  try {
+    const r = await fetch(REGISTRE_URL + '/lookup/' + cible);
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    vraiPeerId = d.peerId;
+  } catch {
+    afficherNotif('❌ Code introuvable — la personne est-elle connectée ?');
+    stopStream(stream); S.streamLocal = null; return;
+  }
+  const appel = S.peer.call(vraiPeerId, stream);
+  if(!appel){ afficherNotif('❌ Connexion échouée — réessayez'); stopStream(stream); S.streamLocal=null; return; }
+
+  S.appel = appel;
+  S.numeroDistant = cible;
+  document.getElementById('numero-distant-affiche').textContent = fmt(cible);
+  afficherEcran('communication');
+  document.getElementById('placeholder-texte').textContent = 'Sonnerie en cours…';
+
+  appel.on('stream', dist => {
+    document.getElementById('video-distant').srcObject = dist;
+    document.getElementById('placeholder-video').style.display = 'none';
+    demarrerTimer(); afficherNotif('✅ Appel connecté !');
+  });
+  appel.on('close', ()=>{ afficherNotif('👋 Appel terminé'); quitterAppel(); });
+  appel.on('error', ()=>{ afficherNotif('❌ Erreur de connexion'); quitterAppel(); });
+}
+
+async function accepterAppel() {
+  const stream = await obtenirStream();
+  if(!stream){ refuserAppel(); return; }
+  S.streamLocal = stream;
+  document.getElementById('video-local').srcObject = stream;
+  document.getElementById('numero-distant-affiche').textContent = fmt(S.numeroDistant);
+  S.appel.answer(stream);
+  S.appel.on('stream', dist => {
+    document.getElementById('video-distant').srcObject = dist;
+    document.getElementById('placeholder-video').style.display = 'none';
+    demarrerTimer(); afficherNotif('✅ Connecté !');
+  });
+  S.appel.on('close', ()=>{ afficherNotif('👋 Appel terminé'); quitterAppel(); });
+  afficherEcran('communication');
+}
+
+function refuserAppel() {
+  if(S.appel){ S.appel.close(); S.appel=null; }
+  afficherEcran('appel'); afficherNotif('📵 Appel refusé');
+}
+
+async function obtenirStream() {
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      video:{ width:{ideal:640}, height:{ideal:480}, frameRate:{ideal:15,max:20} },
+      audio:{ echoCancellation:true, noiseSuppression:true }
+    });
+  } catch {
+    try {
+      afficherNotif('📷 Caméra absente — mode audio seulement');
+      return await navigator.mediaDevices.getUserMedia({ audio:true });
+    } catch {
+      afficherNotif('❌ Accès micro/caméra refusé — autorisez dans le navigateur');
+      return null;
+    }
+  }
+}
+
+function basculerMicro() {
+  S.microActif = !S.microActif;
+  if(S.streamLocal) S.streamLocal.getAudioTracks().forEach(t=>t.enabled=S.microActif);
+  const btn = document.getElementById('btn-micro');
+  btn.classList.toggle('actif',!S.microActif);
+  btn.querySelector('.icone-ctrl').textContent = S.microActif ? '🎤':'🔇';
+  document.getElementById('label-micro').textContent = S.microActif ? 'Micro':'Micro coupé';
+  afficherNotif(S.microActif ? '🎤 Micro activé':'🔇 Micro coupé');
+}
+
+function basculerCamera() {
+  S.cameraActive = !S.cameraActive;
+  if(S.streamLocal) S.streamLocal.getVideoTracks().forEach(t=>t.enabled=S.cameraActive);
+  const btn = document.getElementById('btn-camera');
+  btn.classList.toggle('actif',!S.cameraActive);
+  btn.querySelector('.icone-ctrl').textContent = S.cameraActive ? '📷':'📵';
+  document.getElementById('label-camera').textContent = S.cameraActive ? 'Caméra':'Caméra éteinte';
+  afficherNotif(S.cameraActive ? '📷 Caméra activée':'📵 Caméra éteinte');
+}
+
+async function partagerEcran() {
+  try {
+    const ecran = await navigator.mediaDevices.getDisplayMedia({video:true});
+    document.getElementById('video-distant').srcObject = ecran;
+    document.getElementById('placeholder-video').style.display = 'none';
+    afficherNotif('🖥️ Partage d\'écran démarré');
+    ecran.getVideoTracks()[0].onended = () => {
+      document.getElementById('video-distant').srcObject = null;
+      document.getElementById('placeholder-video').style.display = 'flex';
+      afficherNotif('🖥️ Partage arrêté');
+    };
+  } catch { afficherNotif('❌ Partage non disponible'); }
+}
+
+function afficherMonCode() { afficherNotif('🔢 Votre code : '+fmt(S.monId)); }
+
+function quitterAppel() {
+  // Libérer le code dans le registre si c'est nous qui raccrochons
+  if(S.monId) {
+    fetch(REGISTRE_URL + '/unregister', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ code: S.monId })
+    }).catch(()=>{});
+  }
+  if(S.appel){ S.appel.close(); S.appel=null; }
+  stopStream(S.streamLocal); S.streamLocal=null;
+  arreterTimer();
+  ['video-local','video-distant'].forEach(id=>document.getElementById(id).srcObject=null);
+  document.getElementById('numero-input').value = '';
+  document.getElementById('placeholder-video').style.display = 'flex';
+  document.getElementById('placeholder-texte').textContent = 'Connexion vidéo…';
+  ['btn-micro','btn-camera'].forEach(id=>document.getElementById(id).classList.remove('actif'));
+  document.getElementById('label-micro').textContent='Micro';
+  document.getElementById('label-camera').textContent='Caméra';
+  document.getElementById('btn-micro').querySelector('.icone-ctrl').textContent='🎤';
+  document.getElementById('btn-camera').querySelector('.icone-ctrl').textContent='📷';
+  S.microActif=true; S.cameraActive=true;
+  afficherEcran('appel'); afficherNotif('👋 Appel terminé'); validerBouton();
+}
+
+function stopStream(s){ if(s) s.getTracks().forEach(t=>t.stop()); }
+
+function demarrerTimer(){
+  S.secondes=0; mAJTimer();
+  S.timerInterval=setInterval(()=>{S.secondes++;mAJTimer();},1000);
+}
+function arreterTimer(){ clearInterval(S.timerInterval); document.getElementById('timer-appel').textContent='00:00'; }
+function mAJTimer(){
+  const m=String(Math.floor(S.secondes/60)).padStart(2,'0');
+  const s=String(S.secondes%60).padStart(2,'0');
+  document.getElementById('timer-appel').textContent=m+':'+s;
+}
+
+function afficherEcran(nom){
+  ['ecran-appel','ecran-entrant','ecran-communication'].forEach(id=>
+    document.getElementById(id).style.display='none');
+  const map={appel:'ecran-appel',entrant:'ecran-entrant',communication:'ecran-communication'};
+  document.getElementById(map[nom]).style.display='flex';
+}
+
+let notifT;
+function afficherNotif(msg){
+  clearTimeout(notifT);
+  const el=document.getElementById('notif');
+  el.textContent=msg; el.classList.add('visible');
+  notifT=setTimeout(()=>el.classList.remove('visible'),3500);
+}
+
+function fmt(code){ return String(code).split('').join(' '); }
+
+async function installerPWA(){
+  if(!S.deferredInstall) return;
+  S.deferredInstall.prompt();
+  const{outcome}=await S.deferredInstall.userChoice;
+  if(outcome==='accepted'){
+    document.getElementById('btn-installer').style.display='none';
+    afficherNotif('✅ Application installée !');
+  }
+  S.deferredInstall=null;
+}
+</script>
+</body>
+</html>
